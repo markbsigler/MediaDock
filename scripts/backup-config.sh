@@ -15,6 +15,7 @@ stamp=$(date +%Y%m%d-%H%M%S)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$DEST"
+chmod 700 "$DEST"
 
 include=()
 for s in "${SERVICES[@]}"; do

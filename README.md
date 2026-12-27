@@ -31,12 +31,12 @@ To update: change the tag, then `docker compose pull <service> && docker compose
 ## Backups
 
 [scripts/backup-config.sh](scripts/backup-config.sh) writes a dated `tar.gz` of the service configs plus a consistent
-snapshot of the beets library to `/mnt/lv4/backups/mediadock` and keeps the newest 8 (`KEEP=<n>` to change). It skips
+snapshot of the beets library to `/mnt/lv4/backups/mediadock` (mode `700`; the archives contain API keys and VPN settings, so keep them private) and keeps the newest 8 (`KEEP=<n>` to change). It skips
 `MediaCover`, the apps' own `Backups`, logs, and `delugevpn/config/audiobooks`. A weekly cron entry runs it (Sunday 03:30,
-log in `/tmp/mediadock-backup.log`):
+log in `/mnt/lv4/backups/mediadock/backup.log`):
 
 ```
-30 3 * * 0 /srv/share/repo/MediaDock/scripts/backup-config.sh >> /tmp/mediadock-backup.log 2>&1
+30 3 * * 0 /srv/share/repo/MediaDock/scripts/backup-config.sh >> /mnt/lv4/backups/mediadock/backup.log 2>&1
 ```
 
 To restore, stop the service and extract the matching directory from the archive into `/srv/share/container/`.
@@ -60,6 +60,10 @@ served on `127.0.0.1:5001` (use an SSH tunnel or a reverse proxy; the UI has no 
 - Music paths are mounted at the same location inside and outside the container, as beets-flask requires.
 - The `chroma` plugin is not compatible with beets-flask, and `musicbrainz` must be listed explicitly in `plugins` since beets 2.4.
 - Config changes are applied on container restart: `docker compose restart beets-flask`.
+- **Never run `beet update` without `-M` (no move).** By default it moves files to match the `paths` templates, which differ
+  from how the existing library is laid out and would reorganize thousands of files. Preview with `beet update -M -p`
+  first, and run beets commands as uid 1000 (`docker exec -u 1000:1000 -e BEETSDIR=/config/beets beets-flask /venv/bin/beet ...`)
+  so new files are not root-owned.
 
 ### Migrating from the linuxserver/beets container
 
@@ -96,3 +100,11 @@ Radarr and Sonarr mount `/srv/share/downloads` (as `/data`) and their library (`
 mounts, so imports copy instead of hardlinking. Downloads and media are on the same filesystem, so a single shared
 mount (for example `/srv/share/data`) would enable hardlinks, but it changes the paths stored in Radarr, Sonarr and
 DelugeVPN and must be migrated inside those apps.
+
+## Security notes
+
+- The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. In each app, set **Settings > General > Authentication**
+  to *Forms* with *Authentication Required: Enabled* (not "Disabled for Local Addresses"), and change the Deluge default password.
+- `delugevpn` runs `privileged` (needed for the WireGuard tunnel on kernel 5.19+). Radarr, Sonarr and Prowlarr do not route through the VPN.
+- `legacy/portainer` mounts `/var/run/docker.sock`, which is root-equivalent on the host. Do not start it unless you need it.
+- Never commit `.env`, `vpn_*.txt`, `delugevpn/` or `*.ovpn`; they are git-ignored.

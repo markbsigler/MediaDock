@@ -5,3 +5,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The linuxserver tag scheme (<version>-ls<build>) mis-ranks; Dependabot
+      # proposed the legacy Sonarr v2 tag "5.14-2.0.0.5344-ls10" as an upgrade.
+      - dependency-name: "linuxserver/sonarr"
+        versions: ["5.*", "3.*", "2.*"]
