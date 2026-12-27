@@ -1,5 +1,52 @@
 # MediaDock
-Docker files for media server
+Docker Compose stack for a home media server, run on an Ubuntu host (`ohana.local`) from `/srv/share/repo/MediaDock`.
+
+## Stack
+
+| Service | Purpose | Port | Notes |
+| --- | --- | --- | --- |
+| delugevpn | Torrent client behind a PIA WireGuard tunnel | 8112 (LAN), 8118/58846/58946 (localhost) | needs the VPN secrets below |
+| prowlarr | Indexer manager | 9696 | uses flaresolverr |
+| flaresolverr | Cloudflare bypass for Prowlarr | none | internal only, no authentication |
+| radarr | Movies | 7878 | |
+| sonarr | TV | 8989 | |
+| beets-flask | Music tagging and import UI | 127.0.0.1:5001 | no authentication, use an SSH tunnel |
+| lidarr, bazarr | Deprecated | 8686, 6767 | `deprecated` profile, off by default |
+
+Radarr, Sonarr and Prowlarr start after the services they depend on report healthy (DelugeVPN only needs to have started).
+
+## Setup
+
+1. Create `vpn_username.txt` and `vpn_password.txt` next to `docker-compose.yml` (git-ignored, see [.env.example](.env.example)).
+2. Optionally copy `.env.example` to `.env`.
+3. `docker compose up -d`
+
+Config for each service lives in `/srv/share/container/<service>/config`, outside the repo.
+
+## Updating
+
+Images are pinned to exact versions in [docker-compose.yml](docker-compose.yml); Dependabot opens weekly PRs for new tags.
+To update: change the tag, then `docker compose pull <service> && docker compose up -d <service>`.
+
+## Backups
+
+[scripts/backup-config.sh](scripts/backup-config.sh) writes a dated `tar.gz` of the service configs plus a consistent
+snapshot of the beets library to `/mnt/lv4/backups/mediadock` and keeps the newest 8 (`KEEP=<n>` to change). It skips
+`MediaCover`, the apps' own `Backups`, logs, and `delugevpn/config/audiobooks`. A weekly cron entry runs it (Sunday 03:30,
+log in `/tmp/mediadock-backup.log`):
+
+```
+30 3 * * 0 /srv/share/repo/MediaDock/scripts/backup-config.sh >> /tmp/mediadock-backup.log 2>&1
+```
+
+To restore, stop the service and extract the matching directory from the archive into `/srv/share/container/`.
+The beets library snapshot is `beets-flask-library/musiclibrary.blb`; copy it to
+`/srv/share/container/beets-flask/config/beets/` while beets-flask is stopped.
+
+## Legacy
+
+[legacy/](legacy) holds the old per-service `docker-run.sh` and Compose files, kept for reference only. They are not
+maintained and some no longer validate. `docker-compose.yml` is the single source of truth.
 
 ## Beets (beets-flask)
 
@@ -31,15 +78,21 @@ docker compose logs -f beets-flask
 
 Create the directories as the `admin` user before the first start; otherwise Docker creates them as root and beets cannot write its database.
 
-The previous linuxserver/beets setup is kept for reference in `beets/docker-compose.yaml`, `beets/docker-run.sh` and
-`beets/custom-services.d/`. It is not part of the root `docker-compose.yml`.
+The previous linuxserver/beets setup is kept for reference in `legacy/beets/`. It is not part of the root `docker-compose.yml`.
 
-## Lidarr (deprecated)
+## Deprecated services (Lidarr, Bazarr)
 
-Lidarr was too slow for the large music library, so it is behind the `deprecated` Compose profile and does not start
-with `docker compose up`. It is still defined for finding new music:
+Lidarr was too slow for the large music library and Bazarr is not in use, so both are behind the `deprecated` Compose
+profile and do not start with `docker compose up`. They are still defined; start one on demand:
 
 ```sh
 docker compose up -d lidarr   # start on demand
 docker compose stop lidarr    # stop again
 ```
+
+## Known limitation: hardlinks
+
+Radarr and Sonarr mount `/srv/share/downloads` (as `/data`) and their library (`/movies`, `/tv`) as separate bind
+mounts, so imports copy instead of hardlinking. Downloads and media are on the same filesystem, so a single shared
+mount (for example `/srv/share/data`) would enable hardlinks, but it changes the paths stored in Radarr, Sonarr and
+DelugeVPN and must be migrated inside those apps.

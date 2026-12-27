@@ -1,22 +1,39 @@
+# MediaDock stack. Run from this directory on the server: `docker compose up -d`.
+# Images are pinned to exact versions; update them deliberately (see README).
+
 x-common-env-vars: &common-env-vars
   TZ: America/New_York
   PGID: 1000
   PUID: 1000
   UMASK: 2
 
-x-logging: &logging
-  driver: "json-file"
-  options:
-    max-size: "10m"
-    max-file: "3"
+# Settings shared by every service. A service that sets its own `environment`
+# must re-merge *common-env-vars, because YAML merge keys do not deep-merge.
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks:
+    - bridge_media
+  environment: *common-env-vars
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
-x-restart-policy: &restart-policy "unless-stopped"
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 30s
 
 services:
-  # Bazarr - Subtitle management for Radarr and Sonarr
+  # Bazarr - Subtitle management for Radarr and Sonarr (deprecated: not currently used).
+  # Not started by `docker compose up`; run it on demand with `docker compose up -d bazarr`.
   bazarr:
-    image: lscr.io/linuxserver/bazarr:latest
+    <<: *service-defaults
+    image: lscr.io/linuxserver/bazarr:v1.6.3-ls378
     container_name: bazarr
+    profiles: ["deprecated"]
     depends_on:
       radarr:
         condition: service_healthy
@@ -27,20 +44,11 @@ services:
       - /srv/share/media/videos/movies:/movies
       - /srv/share/media/videos/tv:/tv
       - /etc/localtime:/etc/localtime:ro
-    environment:
-      <<: *common-env-vars
     ports:
       - '6767:6767'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:6767 || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    logging: *logging
     hostname: bazarr
     deploy:
       resources:
@@ -49,9 +57,11 @@ services:
           memory: 512m
         reservations:
           memory: 128m
+
   # Beets-flask - Music library manager and tagger with a web UI
   beets-flask:
-    image: metasauce/beets-flask:stable
+    <<: *service-defaults
+    image: metasauce/beets-flask:v2.0.0
     container_name: beets-flask
     volumes:
       - /srv/share/container/beets-flask/config:/config
@@ -62,30 +72,25 @@ services:
       - /srv/share/media/music:/srv/share/media/music
       - /srv/share/downloads/completed/music:/srv/share/downloads/completed/music
       - /etc/localtime:/etc/localtime:ro
-    environment:
-      <<: *common-env-vars
     ports:
       - '127.0.0.1:5001:5001'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/api_v1/monitor/queues', timeout=5)"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
       start_period: 120s
-    logging: *logging
     hostname: beets-flask
     deploy:
       resources:
         limits:
           cpus: "2.0"
-          memory: 2g
+          memory: 1536m
         reservations:
           memory: 512m
+
+  # DelugeVPN - Torrent client routed through a PIA WireGuard tunnel
   delugevpn:
-    image: binhex/arch-delugevpn
+    <<: *service-defaults
+    image: binhex/arch-delugevpn:2.2.0-9-01
     container_name: delugevpn
     volumes:
       - /srv/share/container/delugevpn/config:/config
@@ -109,35 +114,31 @@ services:
       DELUGE_ENABLE_WEBUI_PASSWORD: "yes"
       DEBUG: "false"
       ENABLE_HEALTHCHECK: "yes"
-      HEALTHCHECK_COMMAND: "ip link show wg0 >/dev/null 2>&1 && pgrep -f deluged >/dev/null && curl -fs --max-time 10 https://ipinfo.io/ip"
+      # Local checks only: an external lookup would mark the VPN unhealthy whenever that site is down.
+      HEALTHCHECK_COMMAND: "ip link show wg0 >/dev/null 2>&1 && pgrep -f deluged >/dev/null"
     ports:
       - '8112:8112'
       - '127.0.0.1:8118:8118'
       - '127.0.0.1:58846:58846'
       - '127.0.0.1:58946:58946'
-    networks:
-      - bridge_media
     command: >
       sh -c '
         export VPN_USER=$(cat /run/secrets/vpn_username)
         export VPN_PASS=$(cat /run/secrets/vpn_password)
         exec /bin/bash init.sh
       '
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD", "/usr/local/bin/system/scripts/docker/healthcheck.sh"]
       interval: 60s
-      timeout: 10s
-      retries: 3
       start_period: 120s
     stop_grace_period: 60s
-    logging: *logging
     hostname: delugevpn
     deploy:
       resources:
         limits:
           cpus: "1.5"
-          memory: 1g
+          memory: 2g
         reservations:
           memory: 512m
     # privileged is required on kernel >= 5.19: in-container writes to
@@ -146,27 +147,20 @@ services:
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
 
-  # FlareSolverr - Cloudflare bypass for Prowlarr
+  # FlareSolverr - Cloudflare bypass for Prowlarr.
+  # No published port: it has no authentication and Prowlarr reaches it at http://flaresolverr:8191/.
   flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+    <<: *service-defaults
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
     container_name: flaresolverr
     environment:
       <<: *common-env-vars
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_HTML: ${LOG_HTML:-false}
       CAPTCHA_SOLVER: ${CAPTCHA_SOLVER:-none}
-    ports:
-      - '${PORT:-8191}:8191'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:8191 || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    logging: *logging
     hostname: flaresolverr
     deploy:
       resources:
@@ -179,12 +173,13 @@ services:
   # Lidarr - Music discovery (deprecated: too slow for the large library; replaced by beets-flask).
   # Not started by `docker compose up`; run it on demand with `docker compose up -d lidarr`.
   lidarr:
-    image: lscr.io/linuxserver/lidarr:latest
+    <<: *service-defaults
+    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls54
     container_name: lidarr
     profiles: ["deprecated"]
     depends_on:
       delugevpn:
-        condition: service_healthy
+        condition: service_started
       prowlarr:
         condition: service_healthy
     volumes:
@@ -192,20 +187,11 @@ services:
       - /srv/share/media/music:/music
       - /srv/share/downloads:/data
       - /etc/localtime:/etc/localtime:ro
-    environment:
-      <<: *common-env-vars
     ports:
       - '8686:8686'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:8686/ping || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    logging: *logging
     hostname: lidarr
     deploy:
       resources:
@@ -217,7 +203,8 @@ services:
 
   # Prowlarr - Indexer manager for *arr apps
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:latest
+    <<: *service-defaults
+    image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
     container_name: prowlarr
     depends_on:
       flaresolverr:
@@ -225,36 +212,28 @@ services:
     volumes:
       - /srv/share/container/prowlarr/config:/config
       - /etc/localtime:/etc/localtime:ro
-    environment:
-      <<: *common-env-vars
     ports:
       - '9696:9696'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:9696/ping || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    logging: *logging
     hostname: prowlarr
     deploy:
       resources:
         limits:
           cpus: "0.5"
-          memory: 256m
+          memory: 512m
         reservations:
           memory: 128m
 
   # Radarr - Movie management and automation
   radarr:
-    image: lscr.io/linuxserver/radarr:latest
+    <<: *service-defaults
+    image: lscr.io/linuxserver/radarr:7.1.2.11103-ls332
     container_name: radarr
     depends_on:
       delugevpn:
-        condition: service_healthy
+        condition: service_started
       prowlarr:
         condition: service_healthy
     volumes:
@@ -262,20 +241,11 @@ services:
       - /srv/share/media/videos/movies:/movies
       - /srv/share/downloads:/data
       - /etc/localtime:/etc/localtime:ro
-    environment:
-      <<: *common-env-vars
     ports:
       - '7878:7878'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:7878/ping || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    logging: *logging
     hostname: radarr
     deploy:
       resources:
@@ -287,11 +257,12 @@ services:
 
   # Sonarr - TV show management and automation
   sonarr:
-    image: lscr.io/linuxserver/sonarr:latest
+    <<: *service-defaults
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls10
     container_name: sonarr
     depends_on:
       delugevpn:
-        condition: service_healthy
+        condition: service_started
       prowlarr:
         condition: service_healthy
     volumes:
@@ -299,20 +270,11 @@ services:
       - /srv/share/media/videos/tv:/tv
       - /srv/share/downloads:/data
       - /etc/localtime:/etc/localtime:ro
-    environment:
-      <<: *common-env-vars
     ports:
       - '8989:8989'
-    networks:
-      - bridge_media
-    restart: *restart-policy
     healthcheck:
+      <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:8989/ping || exit 1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    logging: *logging
     hostname: sonarr
     deploy:
       resources:
