@@ -32,3 +32,7 @@ Thumbs.db
 vpn_username.txt
 vpn_password.txt
 docker_volumes_backup
+
+# Local VPN credentials and provider configs (never commit)
+delugevpn/
+*.ovpn

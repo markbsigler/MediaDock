@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Proposes image tag bumps for the pinned versions in docker-compose.yml.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
