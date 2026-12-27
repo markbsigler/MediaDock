@@ -17,3 +17,5 @@ services:
         restart: unless-stopped
         network_mode: bridge_media
         image: 'linuxserver/lidarr:preview'
+        ulimits:
+            nofile: 65536:65536
