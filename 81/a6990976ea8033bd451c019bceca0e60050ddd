@@ -1,0 +1,23 @@
+scripts/backup-config.sh
+  s_4955a3e230a065::t_df8405eb93230a 18
+.github/dependabot.yml
+  s_4955a3e230a065::t_56ff7d5d434520 8-12
+README.md
+  s_4955a3e230a065::t_54a88fe754c085 34,36,39,63-66,103-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "81a6990976ea8033bd451c019bceca0e60050ddd",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
