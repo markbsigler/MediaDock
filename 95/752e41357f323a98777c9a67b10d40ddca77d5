@@ -1,0 +1,30 @@
+.gitignore
+  s_4955a3e230a065::t_f828db925ca24a 30
+docker-compose.yml
+  s_4955a3e230a065::t_af972f6c77f40b 52-55,57-63,68,73,77,79,83-84,86
+  s_4955a3e230a065::t_6c0a527d5cd689 179-180,184
+beets/config.yaml
+  s_4955a3e230a065::t_606fdf304df025 1-10
+  s_4955a3e230a065::t_086d58a68c9119 11-70
+README.md
+  s_4955a3e230a065::t_4948ed41fdf653 33-45
+  s_4955a3e230a065::t_05410014616439 3-32
+beets/beets-flask.yaml
+  s_4955a3e230a065::t_528f7b92c5d42c 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "95752e41357f323a98777c9a67b10d40ddca77d5",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
