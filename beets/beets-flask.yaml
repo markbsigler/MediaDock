@@ -1,0 +1,12 @@
+gui:
+    terminal:
+        # The web UI has no authentication and the terminal is a shell in the container.
+        enabled: false
+
+    inbox:
+        folders:
+            Downloads:
+                name: "Downloads"
+                path: "/srv/share/downloads/completed/music"
+                # Fetch candidates but wait for manual approval before importing.
+                autotag: "preview"

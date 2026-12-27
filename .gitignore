@@ -27,6 +27,7 @@ Thumbs.db
 
 # Backup files
 *.bak
+*.bak-*
 *.backup
 vpn_username.txt
 vpn_password.txt
