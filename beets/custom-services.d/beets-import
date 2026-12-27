@@ -1,0 +1,35 @@
+#!/usr/bin/with-contenv bash
+# Periodically copy-import new music from downloads into the beets/Plex library.
+
+set -u
+
+SCAN_DIR="/downloads/completed/music"
+INTERVAL="${BEETS_SCAN_INTERVAL:-86400}"
+BEET_BIN="/lsiopy/bin/beet"
+if [ ! -x "$BEET_BIN" ]; then
+    BEET_BIN="$(command -v beet)"
+fi
+
+log() {
+    echo "[beets-import] $(date '+%Y-%m-%d %H:%M:%S') $*"
+}
+
+log "Waiting for beets web on port 8337..."
+until nc -z 127.0.0.1 8337 >/dev/null 2>&1; do
+    sleep 5
+done
+
+log "Watching $SCAN_DIR every ${INTERVAL}s (moving new music to /music)"
+while true; do
+    if [ -d "$SCAN_DIR" ]; then
+        log "Scanning $SCAN_DIR"
+        BEETSDIR=/config s6-setuidgid abc "$BEET_BIN" import -q "$SCAN_DIR"
+        rc=$?
+        if [ "$rc" -ne 0 ]; then
+            log "beet import exited with status $rc"
+        fi
+    else
+        log "Scan directory not found: $SCAN_DIR"
+    fi
+    sleep "$INTERVAL"
+done

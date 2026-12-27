@@ -18,8 +18,10 @@ services:
     image: lscr.io/linuxserver/bazarr:latest
     container_name: bazarr
     depends_on:
-      - radarr
-      - sonarr
+      radarr:
+        condition: service_healthy
+      sonarr:
+        condition: service_healthy
     volumes:
       - /srv/share/container/bazarr/config:/config
       - /srv/share/media/videos/movies:/movies
@@ -28,7 +30,7 @@ services:
     environment:
       <<: *common-env-vars
     ports:
-      - "127.0.0.1:6767:6767"
+      - '6767:6767'
     networks:
       - bridge_media
     restart: *restart-policy
@@ -40,14 +42,53 @@ services:
       start_period: 30s
     logging: *logging
     hostname: bazarr
-    mem_limit: 256m
-    mem_reservation: 128m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+        reservations:
+          memory: 128m
+  # Beets - Music library manager and tagger
+  beets:
+    image: lscr.io/linuxserver/beets:latest
+    container_name: beets
+    volumes:
+      - /srv/share/container/beets/config:/config
+      - /srv/share/media/music:/music
+      - /srv/share/downloads:/downloads
+      - /srv/share/repo/MediaDock/beets/custom-services.d:/custom-services.d:ro
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      <<: *common-env-vars
+      BEETS_SCAN_INTERVAL: 86400
+    ports:
+      - '127.0.0.1:8337:8337'
+    networks:
+      - bridge_media
+    restart: *restart-policy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8337/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging: *logging
+    hostname: beets
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 768m
+        reservations:
+          memory: 256m
   delugevpn:
     image: binhex/arch-delugevpn
     container_name: delugevpn
     volumes:
       - /srv/share/container/delugevpn/config:/config
       - /srv/share/downloads:/data
+      - /mnt/lv4/torrents:/temp
       - /etc/localtime:/etc/localtime:ro
     secrets:
       - vpn_username
@@ -65,15 +106,15 @@ services:
       DELUGE_WEB_LOG_LEVEL: info
       DELUGE_ENABLE_WEBUI_PASSWORD: "yes"
       DEBUG: "false"
+      ENABLE_HEALTHCHECK: "yes"
+      HEALTHCHECK_COMMAND: "ip link show wg0 >/dev/null 2>&1 && pgrep -f deluged >/dev/null && curl -fs --max-time 10 https://ipinfo.io/ip"
     ports:
-      - "127.0.0.1:8112:8112"
-      - "127.0.0.1:8118:8118"
-      - "127.0.0.1:58846:58846"
-      - "127.0.0.1:58946:58946"
+      - '8112:8112'
+      - '127.0.0.1:8118:8118'
+      - '127.0.0.1:58846:58846'
+      - '127.0.0.1:58946:58946'
     networks:
       - bridge_media
-        #    depends_on:
-        #      - nzbgetvpn
     command: >
       sh -c '
         export VPN_USER=$(cat /run/secrets/vpn_username)
@@ -82,17 +123,23 @@ services:
       '
     restart: *restart-policy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8112 || exit 1"]
+      test: ["CMD", "/usr/local/bin/system/scripts/docker/healthcheck.sh"]
       interval: 60s
       timeout: 10s
       retries: 3
-      start_period: 30s
+      start_period: 120s
+    stop_grace_period: 60s
     logging: *logging
-    cap_add:
-      - NET_ADMIN
     hostname: delugevpn
-    mem_limit: 1g
-    mem_reservation: 512m
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1g
+        reservations:
+          memory: 512m
+    # privileged is required on kernel >= 5.19: in-container writes to
+    # net.ipv4.conf.all.* sysctls (re-applied by wg-quick) are denied otherwise.
     privileged: true
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
@@ -107,7 +154,7 @@ services:
       LOG_HTML: ${LOG_HTML:-false}
       CAPTCHA_SOLVER: ${CAPTCHA_SOLVER:-none}
     ports:
-      - "127.0.0.1:${PORT:-8191}:8191"
+      - '${PORT:-8191}:8191'
     networks:
       - bridge_media
     restart: *restart-policy
@@ -119,25 +166,32 @@ services:
       start_period: 30s
     logging: *logging
     hostname: flaresolverr
-    mem_limit: 512m
-    mem_reservation: 256m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+        reservations:
+          memory: 256m
 
   # Lidarr - Music management and automation
   lidarr:
     image: lscr.io/linuxserver/lidarr:latest
     container_name: lidarr
     depends_on:
-      - delugevpn #      - nzbgetvpn
-      - prowlarr
+      delugevpn:
+        condition: service_healthy
+      prowlarr:
+        condition: service_healthy
     volumes:
       - /srv/share/container/lidarr/config:/config
       - /srv/share/media/music:/music
-      - /srv/share/downloads:/downloads
+      - /srv/share/downloads:/data
       - /etc/localtime:/etc/localtime:ro
     environment:
       <<: *common-env-vars
     ports:
-      - "127.0.0.1:8686:8686"
+      - '8686:8686'
     networks:
       - bridge_media
     restart: *restart-policy
@@ -149,22 +203,28 @@ services:
       start_period: 30s
     logging: *logging
     hostname: lidarr
-    mem_limit: 512m
-    mem_reservation: 256m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 768m
+        reservations:
+          memory: 256m
 
   # Prowlarr - Indexer manager for *arr apps
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
     container_name: prowlarr
     depends_on:
-      - flaresolverr
+      flaresolverr:
+        condition: service_healthy
     volumes:
       - /srv/share/container/prowlarr/config:/config
       - /etc/localtime:/etc/localtime:ro
     environment:
       <<: *common-env-vars
     ports:
-      - "127.0.0.1:9696:9696"
+      - '9696:9696'
     networks:
       - bridge_media
     restart: *restart-policy
@@ -176,25 +236,32 @@ services:
       start_period: 30s
     logging: *logging
     hostname: prowlarr
-    mem_limit: 256m
-    mem_reservation: 128m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+        reservations:
+          memory: 128m
 
   # Radarr - Movie management and automation
   radarr:
     image: lscr.io/linuxserver/radarr:latest
     container_name: radarr
     depends_on:
-      - delugevpn #      - nzbgetvpn
-      - prowlarr
+      delugevpn:
+        condition: service_healthy
+      prowlarr:
+        condition: service_healthy
     volumes:
       - /srv/share/container/radarr/config:/config
       - /srv/share/media/videos/movies:/movies
-      - /srv/share/downloads:/downloads
+      - /srv/share/downloads:/data
       - /etc/localtime:/etc/localtime:ro
     environment:
       <<: *common-env-vars
     ports:
-      - "127.0.0.1:7878:7878"
+      - '7878:7878'
     networks:
       - bridge_media
     restart: *restart-policy
@@ -206,25 +273,32 @@ services:
       start_period: 30s
     logging: *logging
     hostname: radarr
-    mem_limit: 512m
-    mem_reservation: 256m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+        reservations:
+          memory: 256m
 
   # Sonarr - TV show management and automation
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
     container_name: sonarr
     depends_on:
-      - delugevpn
-      - prowlarr
+      delugevpn:
+        condition: service_healthy
+      prowlarr:
+        condition: service_healthy
     volumes:
       - /srv/share/container/sonarr/config:/config
       - /srv/share/media/videos/tv:/tv
-      - /srv/share/downloads:/downloads
+      - /srv/share/downloads:/data
       - /etc/localtime:/etc/localtime:ro
     environment:
       <<: *common-env-vars
     ports:
-      - "127.0.0.1:8989:8989"
+      - '8989:8989'
     networks:
       - bridge_media
     restart: *restart-policy
@@ -234,11 +308,15 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
-    #  - nzbgetvpn
     logging: *logging
     hostname: sonarr
-    mem_limit: 512m
-    mem_reservation: 256m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+        reservations:
+          memory: 256m
 
 networks:
   bridge_media:
