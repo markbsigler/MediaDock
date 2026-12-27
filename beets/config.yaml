@@ -1,0 +1,70 @@
+# beets-flask requires a YAML list here, not a space-separated string.
+plugins:
+  - musicbrainz
+  - fetchart
+  - embedart
+  - convert
+  - scrub
+  - lastgenre
+  - duplicates
+  - missing
+
+# beets-flask requires this path to be identical inside and outside the container.
+directory: /srv/share/media/music
+library: /config/beets/musiclibrary.blb
+art_filename: albumart
+threaded: yes
+original_date: no
+per_disc_numbering: no
+
+convert:
+    auto: no
+    opts: -ab 320k -ac 2 -ar 48000
+    max_bitrate: 320
+    threads: 1
+
+paths:
+    default: $albumartist/$album%aunique{}/$track - $title
+    singleton: Non-Album/$artist - $title
+    comp: Compilations/$album%aunique{}/$track - $title
+    albumtype_soundtrack: Soundtracks/$album/$track $title
+
+# beets-flask only supports copy imports; files stay in the inbox until deleted.
+import:
+    write: yes
+    copy: yes
+    move: no
+    resume: no
+    incremental: no
+    quiet_fallback: skip
+    timid: no
+    duplicate_action: skip
+    log: /config/beets/import.log
+
+lastgenre:
+    auto: yes
+    source: album
+
+embedart:
+    auto: yes
+
+fetchart:
+    auto: yes
+
+scrub:
+    auto: yes
+
+replace:
+    '^\.': _
+    '[\x00-\x1f]': _
+    '[<>:"\?\*\|]': _
+    '[\xE8-\xEB]': e
+    '[\xEC-\xEF]': i
+    '[\xE2-\xE6]': a
+    '[\xF2-\xF6]': o
+    '[\xF8]': o
+    '\.$': _
+    '\s+$': ''
+
+duplicates:
+    album: yes

@@ -49,39 +49,41 @@ services:
           memory: 512m
         reservations:
           memory: 128m
-  # Beets - Music library manager and tagger
-  beets:
-    image: lscr.io/linuxserver/beets:latest
-    container_name: beets
+  # Beets-flask - Music library manager and tagger with a web UI
+  beets-flask:
+    image: metasauce/beets-flask:stable
+    container_name: beets-flask
     volumes:
-      - /srv/share/container/beets/config:/config
-      - /srv/share/media/music:/music
-      - /srv/share/downloads:/downloads
-      - /srv/share/repo/MediaDock/beets/custom-services.d:/custom-services.d:ro
+      - /srv/share/container/beets-flask/config:/config
+      - /srv/share/container/beets-flask/logs:/logs
+      - /srv/share/repo/MediaDock/beets/config.yaml:/config/beets/config.yaml:ro
+      - /srv/share/repo/MediaDock/beets/beets-flask.yaml:/config/beets-flask/config.yaml:ro
+      # beets-flask needs music paths to be identical inside and outside the container
+      - /srv/share/media/music:/srv/share/media/music
+      - /srv/share/downloads/completed/music:/srv/share/downloads/completed/music
       - /etc/localtime:/etc/localtime:ro
     environment:
       <<: *common-env-vars
-      BEETS_SCAN_INTERVAL: 86400
     ports:
-      - '127.0.0.1:8337:8337'
+      - '127.0.0.1:5001:5001'
     networks:
       - bridge_media
     restart: *restart-policy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8337/ || exit 1"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/api_v1/monitor/queues', timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 30s
+      start_period: 120s
     logging: *logging
-    hostname: beets
+    hostname: beets-flask
     deploy:
       resources:
         limits:
-          cpus: "0.5"
-          memory: 768m
+          cpus: "2.0"
+          memory: 2g
         reservations:
-          memory: 256m
+          memory: 512m
   delugevpn:
     image: binhex/arch-delugevpn
     container_name: delugevpn
@@ -174,10 +176,12 @@ services:
         reservations:
           memory: 256m
 
-  # Lidarr - Music management and automation
+  # Lidarr - Music discovery (deprecated: too slow for the large library; replaced by beets-flask).
+  # Not started by `docker compose up`; run it on demand with `docker compose up -d lidarr`.
   lidarr:
     image: lscr.io/linuxserver/lidarr:latest
     container_name: lidarr
+    profiles: ["deprecated"]
     depends_on:
       delugevpn:
         condition: service_healthy
