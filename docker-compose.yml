@@ -1,16 +1,19 @@
 # MediaDock stack. Run from this directory on the server: `docker compose up -d`.
 # Images are pinned to exact versions; update them deliberately (see README).
+name: mediadock
 
 x-common-env-vars: &common-env-vars
-  TZ: America/New_York
-  PGID: 1000
-  PUID: 1000
+  TZ: ${TZ:-America/New_York}
+  PGID: ${PGID:-1000}
+  PUID: ${PUID:-1000}
   UMASK: 2
 
 # Settings shared by every service. A service that sets its own `environment`
 # must re-merge *common-env-vars, because YAML merge keys do not deep-merge.
 x-service-defaults: &service-defaults
   restart: unless-stopped
+  # Apps keep SQLite databases; give them time to flush before SIGKILL.
+  stop_grace_period: 30s
   networks:
     - bridge_media
   environment: *common-env-vars
@@ -26,11 +29,28 @@ x-healthcheck: &healthcheck
   retries: 3
   start_period: 30s
 
+# Blocks setuid escalation inside the container. Not used for delugevpn (privileged).
+x-no-new-privileges: &no-new-privileges
+  security_opt:
+    - no-new-privileges:true
+
+# linuxserver.io (s6-overlay) images only need these to chown, drop to PUID/PGID and signal children.
+x-linuxserver-caps: &linuxserver-caps
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - KILL
+    - SETGID
+    - SETUID
+
 services:
   # Bazarr - Subtitle management for Radarr and Sonarr (deprecated: not currently used).
   # Not started by `docker compose up`; run it on demand with `docker compose up -d bazarr`.
   bazarr:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: lscr.io/linuxserver/bazarr:v1.6.3-ls378
     container_name: bazarr
     profiles: ["deprecated"]
@@ -43,9 +63,8 @@ services:
       - /srv/share/container/bazarr/config:/config
       - /srv/share/media/videos/movies:/movies
       - /srv/share/media/videos/tv:/tv
-      - /etc/localtime:/etc/localtime:ro
     ports:
-      - '6767:6767'
+      - '${BIND_ADDR:-0.0.0.0}:6767:6767'
     healthcheck:
       <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:6767 || exit 1"]
@@ -60,18 +79,17 @@ services:
 
   # Beets-flask - Music library manager and tagger with a web UI
   beets-flask:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges]
     image: metasauce/beets-flask:v2.0.0
     container_name: beets-flask
     volumes:
       - /srv/share/container/beets-flask/config:/config
       - /srv/share/container/beets-flask/logs:/logs
-      - /srv/share/repo/MediaDock/beets/config.yaml:/config/beets/config.yaml:ro
-      - /srv/share/repo/MediaDock/beets/beets-flask.yaml:/config/beets-flask/config.yaml:ro
+      - ./beets/config.yaml:/config/beets/config.yaml:ro
+      - ./beets/beets-flask.yaml:/config/beets-flask/config.yaml:ro
       # beets-flask needs music paths to be identical inside and outside the container
       - /srv/share/media/music:/srv/share/media/music
       - /srv/share/downloads/completed/music:/srv/share/downloads/completed/music
-      - /etc/localtime:/etc/localtime:ro
     ports:
       - '127.0.0.1:5001:5001'
     healthcheck:
@@ -96,7 +114,6 @@ services:
       - /srv/share/container/delugevpn/config:/config
       - /srv/share/downloads:/data
       - /mnt/lv4/torrents:/temp
-      - /etc/localtime:/etc/localtime:ro
     secrets:
       - vpn_username
       - vpn_password
@@ -117,7 +134,7 @@ services:
       # Local checks only: an external lookup would mark the VPN unhealthy whenever that site is down.
       HEALTHCHECK_COMMAND: "ip link show wg0 >/dev/null 2>&1 && pgrep -f deluged >/dev/null"
     ports:
-      - '8112:8112'
+      - '${BIND_ADDR:-0.0.0.0}:8112:8112'
       - '127.0.0.1:8118:8118'
       - '127.0.0.1:58846:58846'
       - '127.0.0.1:58946:58946'
@@ -150,7 +167,7 @@ services:
   # FlareSolverr - Cloudflare bypass for Prowlarr.
   # No published port: it has no authentication and Prowlarr reaches it at http://flaresolverr:8191/.
   flaresolverr:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges]
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
     container_name: flaresolverr
     environment:
@@ -173,22 +190,21 @@ services:
   # Lidarr - Music discovery (deprecated: too slow for the large library; replaced by beets-flask).
   # Not started by `docker compose up`; run it on demand with `docker compose up -d lidarr`.
   lidarr:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls54
     container_name: lidarr
     profiles: ["deprecated"]
     depends_on:
       delugevpn:
-        condition: service_started
+        condition: service_healthy
       prowlarr:
         condition: service_healthy
     volumes:
       - /srv/share/container/lidarr/config:/config
       - /srv/share/media/music:/music
       - /srv/share/downloads:/data
-      - /etc/localtime:/etc/localtime:ro
     ports:
-      - '8686:8686'
+      - '${BIND_ADDR:-0.0.0.0}:8686:8686'
     healthcheck:
       <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:8686/ping || exit 1"]
@@ -203,7 +219,7 @@ services:
 
   # Prowlarr - Indexer manager for *arr apps
   prowlarr:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
     container_name: prowlarr
     depends_on:
@@ -211,9 +227,8 @@ services:
         condition: service_healthy
     volumes:
       - /srv/share/container/prowlarr/config:/config
-      - /etc/localtime:/etc/localtime:ro
     ports:
-      - '9696:9696'
+      - '${BIND_ADDR:-0.0.0.0}:9696:9696'
     healthcheck:
       <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:9696/ping || exit 1"]
@@ -228,21 +243,20 @@ services:
 
   # Radarr - Movie management and automation
   radarr:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: lscr.io/linuxserver/radarr:7.1.2.11103-ls332
     container_name: radarr
     depends_on:
       delugevpn:
-        condition: service_started
+        condition: service_healthy
       prowlarr:
         condition: service_healthy
     volumes:
       - /srv/share/container/radarr/config:/config
       - /srv/share/media/videos/movies:/movies
       - /srv/share/downloads:/data
-      - /etc/localtime:/etc/localtime:ro
     ports:
-      - '7878:7878'
+      - '${BIND_ADDR:-0.0.0.0}:7878:7878'
     healthcheck:
       <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:7878/ping || exit 1"]
@@ -257,21 +271,20 @@ services:
 
   # Sonarr - TV show management and automation
   sonarr:
-    <<: *service-defaults
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls10
     container_name: sonarr
     depends_on:
       delugevpn:
-        condition: service_started
+        condition: service_healthy
       prowlarr:
         condition: service_healthy
     volumes:
       - /srv/share/container/sonarr/config:/config
       - /srv/share/media/videos/tv:/tv
       - /srv/share/downloads:/data
-      - /etc/localtime:/etc/localtime:ro
     ports:
-      - '8989:8989'
+      - '${BIND_ADDR:-0.0.0.0}:8989:8989'
     healthcheck:
       <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:8989/ping || exit 1"]

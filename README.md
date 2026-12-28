@@ -103,6 +103,9 @@ DelugeVPN and must be migrated inside those apps.
 
 ## Security notes
 
+- The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. To restrict them to one interface, set `BIND_ADDR=<server LAN IP>` in `.env`.
+- Services run with `no-new-privileges`; the linuxserver apps also drop all capabilities except the six s6-overlay needs. FlareSolverr
+  cannot run with a read-only root filesystem (it patches its own chromedriver at startup), so it only has `no-new-privileges`.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. In each app, set **Settings > General > Authentication**
   to *Forms* with *Authentication Required: Enabled* (not "Disabled for Local Addresses"), and change the Deluge default password.
 - `delugevpn` runs `privileged` (needed for the WireGuard tunnel on kernel 5.19+). Radarr, Sonarr and Prowlarr do not route through the VPN.

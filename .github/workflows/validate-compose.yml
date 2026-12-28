@@ -1,0 +1,23 @@
+name: Validate Compose
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create placeholder secret files
+        run: |
+          echo placeholder > vpn_username.txt
+          echo placeholder > vpn_password.txt
+      - name: Validate default services
+        run: docker compose config -q
+      - name: Validate with the deprecated profile
+        run: docker compose --profile deprecated config -q
