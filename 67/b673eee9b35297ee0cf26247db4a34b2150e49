@@ -1,0 +1,27 @@
+scripts/backup-config.sh
+  s_4955a3e230a065::t_57eedd995ce878 11,13
+  s_4955a3e230a065::t_e59df2bb7e66d2 27-28,36-43,50
+.env.example
+  s_4955a3e230a065::t_c81262b507895c 8
+docker-compose.yml
+  s_4955a3e230a065::t_bea3801dc69bba 112,115-118
+  s_4955a3e230a065::t_9f0873875a9620 108-111,113-114,119-150
+README.md
+  s_4955a3e230a065::t_3bdc77e972fc2a 14,18,61-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67b673eee9b35297ee0cf26247db4a34b2150e49",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
