@@ -121,6 +121,24 @@ docker compose stop lidarr    # stop again
 Lidarr is deliberately **not** included in the backups: its database is several GB and it is only used to find new music.
 Its cover-art cache (`MediaCover`), app backups and logs were deleted to reclaim disk; Lidarr regenerates them when started.
 
+## Remote access (Tailscale)
+
+Tailscale runs on the Ubuntu host (not in compose) so the apps are reachable off the LAN without any router port forward:
+
+```bash
+sudo tailscale up --hostname=ohana --accept-dns=false --accept-routes=false
+```
+
+- Apps are plain HTTP over the tailnet: `http://ohana:8083` (Calibre-Web-Automated), `:7878` Radarr, `:8989` Sonarr,
+  `:9696` Prowlarr, `:8112` Deluge, `:32400/web` Plex. SSH stays on normal OpenSSH (`ssh admin@ohana`).
+- No subnet routes or exit node are advertised, so Samba and the rest of the LAN are not exposed to the tailnet. `ufw`
+  allows only SSH (22) and Webmin (10000) on `tailscale0`, and the published container ports pass `DOCKER-USER`. Do not enable Funnel.
+- `delugevpn` has `LAN_NETWORK: 10.0.0.0/24,100.64.0.0/10`. The second range is Tailscale's; without it replies to tailnet
+  clients are routed into the PIA tunnel and the Deluge UI hangs.
+- Plex for family stays on the router forward of TCP 32400 only (Plex Settings > Remote Access, Secure connections: Required).
+- Restrict tailnet access in the Tailscale admin console ACLs to your own devices and ports 22, 8083, 7878, 8989, 9696,
+  8112 and 32400, and disable key expiry for the server.
+
 ## Known limitation: hardlinks
 
 Radarr and Sonarr mount `/srv/share/downloads` (as `/data`) and their library (`/movies`, `/tv`) as separate bind
@@ -130,6 +148,9 @@ DelugeVPN and must be migrated inside those apps.
 
 ## Security notes
 
+- Docker-published ports bypass `ufw`. On ohana, a `docker-user-fw` systemd unit inserts a `DOCKER-USER` rule that drops
+  published-port traffic arriving on the LAN interface (`bond0`) from outside `10.0.0.0/24`. Traffic from the LAN and from
+  `tailscale0` is allowed. The host's own services (Plex, Samba, SSH, Webmin) are covered by `ufw`.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. To restrict them to one interface, set `BIND_ADDR=<server LAN IP>` in `.env`.
 - Services run with `no-new-privileges`; the linuxserver apps also drop all capabilities except the six s6-overlay needs. FlareSolverr
   cannot run with a read-only root filesystem (it patches its own chromedriver at startup), so it only has `no-new-privileges`.

@@ -167,7 +167,8 @@ services:
       VPN_CLIENT: wireguard
       STRICT_PORT_FORWARD: "yes"
       ENABLE_PRIVOXY: "yes"
-      LAN_NETWORK: 10.0.0.0/24
+      # 100.64.0.0/10 = Tailscale; without it replies to tailnet clients are routed into the VPN tunnel
+      LAN_NETWORK: 10.0.0.0/24,100.64.0.0/10
       NAME_SERVERS: 1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4
       DELUGE_DAEMON_LOG_LEVEL: info
       DELUGE_WEB_LOG_LEVEL: info
