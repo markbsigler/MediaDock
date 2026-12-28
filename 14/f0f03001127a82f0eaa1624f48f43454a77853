@@ -1,0 +1,30 @@
+README.md
+  s_4955a3e230a065::t_3c86a2af1deda4 106-108
+.github/workflows/validate-compose.yml
+  s_4955a3e230a065::t_9eaaaae0d0f442 1-23
+docker-compose.yml
+  s_4955a3e230a065::t_6e17f16e32d522 82,246,274
+  s_4955a3e230a065::t_c7c0251b74cad2 6-8,67,137,199,207,231,251,259,279,287
+  s_4955a3e230a065::t_937eda610650b2 32-48
+  s_4955a3e230a065::t_2477978c12516a 3,15-16,88-89
+  s_4955a3e230a065::t_181a830449f44c 170
+  s_4955a3e230a065::t_2afc566e5bdeac 53,193,222
+.env.example
+  s_4955a3e230a065::t_b03bd3d258b123 8-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "14f0f03001127a82f0eaa1624f48f43454a77853",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
