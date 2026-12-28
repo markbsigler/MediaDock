@@ -11,9 +11,11 @@ Docker Compose stack for a home media server, run on an Ubuntu host (`ohana.loca
 | radarr | Movies | 7878 | |
 | sonarr | TV | 8989 | |
 | beets-flask | Music tagging and import UI | 127.0.0.1:5001 | no authentication, use an SSH tunnel |
+| calibre-web-automated | Ebook library (Calibre) with OPDS, Kobo and KOReader sync | 8083 | starts last; see [Ebooks](#ebooks-calibre-web-automated) |
 | lidarr, bazarr | Deprecated | 8686, 6767 | `deprecated` profile, off by default |
 
 Radarr, Sonarr and Prowlarr start after the services they depend on report healthy (DelugeVPN only needs to have started).
+Calibre-Web-Automated starts last, once every other active service is healthy.
 
 ## Setup
 
@@ -56,6 +58,14 @@ log in `/mnt/lv4/backups/mediadock/backup.log`):
 To restore, stop the service and extract the matching directory from the archive into `/srv/share/container/`.
 The beets library snapshot is `beets-flask-library/musiclibrary.blb`; copy it to
 `/srv/share/container/beets-flask/config/beets/` while beets-flask is stopped.
+The Calibre catalogue snapshot is `calibre-library/metadata.db`; copy it to `/srv/share/media/books/` while calibre-web-automated is stopped.
+
+## Ebooks (Calibre-Web-Automated)
+
+- **Library:** `/srv/share/media/books` is a Calibre library (`Author/Title (id)/`, with `metadata.db` at its root). Its `metadata.db` was rebuilt from the per-book `metadata.opf` files with `calibredb restore_database`, so rebuild it the same way if it is ever lost.
+- **Ingest:** `/srv/share/downloads/completed/books` is a drop folder. Anything placed there is imported into the library and **removed** afterwards.
+- **Config:** `/srv/share/container/calibre-web-automated/config` (backed up weekly).
+- **Version:** pinned to `v5.0.0`. Back up `/config` and `metadata.db` before upgrading to a new major version.
 
 ## Legacy
 

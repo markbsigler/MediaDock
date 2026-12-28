@@ -105,6 +105,49 @@ services:
         reservations:
           memory: 512m
 
+  # Calibre-Web-Automated - ebook library and OPDS/Kobo/KOReader server.
+  # Starts last: it waits for every other active service to be healthy.
+  # Files dropped in the ingest folder are imported into the Calibre library and then REMOVED.
+  calibre-web-automated:
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
+    image: crocodilestick/calibre-web-automated:v5.0.0
+    container_name: calibre-web-automated
+    environment:
+      <<: *common-env-vars
+      # CWA expects a three-digit umask; "2" is rejected.
+      UMASK: "002"
+    depends_on:
+      beets-flask:
+        condition: service_healthy
+      delugevpn:
+        condition: service_healthy
+      flaresolverr:
+        condition: service_healthy
+      prowlarr:
+        condition: service_healthy
+      radarr:
+        condition: service_healthy
+      sonarr:
+        condition: service_healthy
+    volumes:
+      - /srv/share/container/calibre-web-automated/config:/config
+      - /srv/share/downloads/completed/books:/cwa-book-ingest
+      - /srv/share/media/books:/calibre-library
+    ports:
+      - '${BIND_ADDR:-0.0.0.0}:8083:8083'
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "curl -f http://localhost:8083/ || exit 1"]
+      start_period: 120s
+    hostname: calibre-web-automated
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 2g
+        reservations:
+          memory: 512m
+
   # DelugeVPN - Torrent client routed through a PIA WireGuard tunnel
   delugevpn:
     <<: *service-defaults
