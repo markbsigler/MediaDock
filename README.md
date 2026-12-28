@@ -23,6 +23,20 @@ Radarr, Sonarr and Prowlarr start after the services they depend on report healt
 
 Config for each service lives in `/srv/share/container/<service>/config`, outside the repo.
 
+### Storage layout (ohana)
+
+Small, random-I/O data lives on the NVMe; bulk data stays on the HDD/RAID:
+
+| Data | Location |
+| --- | --- |
+| Docker data root (`/etc/docker/daemon.json`) | `/var/lib/docker` (NVMe) |
+| Service configs (`/srv/share/container` is a symlink) | `/var/lib/mediadock/container` (NVMe) |
+| Plex Library (`/var/lib/plexmediaserver`) | NVMe |
+| Media and downloads | `/mnt/lv2` (RAID5, `md1`) |
+| Backups | `/mnt/lv4/backups/mediadock` (HDD) |
+
+Keep the NVMe free space in mind: the configs and Plex Library are about 80 GB. The RAID5 `stripe_cache_size` is raised to 4096 via `/etc/udev/rules.d/60-md1-stripe-cache.rules`.
+
 ## Updating
 
 Images are pinned to exact versions in [docker-compose.yml](docker-compose.yml); Dependabot opens weekly PRs for new tags.
