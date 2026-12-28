@@ -8,7 +8,7 @@ umask 077
 CONFIG_ROOT=/srv/share/container
 DEST=${1:-/mnt/lv4/backups/mediadock}
 KEEP=${KEEP:-8}
-SERVICES=(radarr sonarr prowlarr delugevpn beets-flask lidarr bazarr)
+SERVICES=(radarr sonarr prowlarr delugevpn beets-flask bazarr)
 LIBRARY=$CONFIG_ROOT/beets-flask/config/beets/musiclibrary.blb
 
 stamp=$(date +%Y%m%d-%H%M%S)

@@ -94,6 +94,9 @@ docker compose up -d lidarr   # start on demand
 docker compose stop lidarr    # stop again
 ```
 
+Lidarr is deliberately **not** included in the backups: its database is several GB and it is only used to find new music.
+Its cover-art cache (`MediaCover`), app backups and logs were deleted to reclaim disk; Lidarr regenerates them when started.
+
 ## Known limitation: hardlinks
 
 Radarr and Sonarr mount `/srv/share/downloads` (as `/data`) and their library (`/movies`, `/tv`) as separate bind
