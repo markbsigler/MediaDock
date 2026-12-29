@@ -1,0 +1,21 @@
+scripts/backup-irreplaceable.sh
+  s_4955a3e230a065::t_a39dd676c7caa0 1-58
+README.md
+  s_4955a3e230a065::t_4244bd6cea7a00 63-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0faa822a47e8155929c20e630cf3539f20cbf8b0",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
