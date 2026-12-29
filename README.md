@@ -60,6 +60,20 @@ The beets library snapshot is `beets-flask-library/musiclibrary.blb`; copy it to
 `/srv/share/container/beets-flask/config/beets/` while beets-flask is stopped.
 The Calibre catalogue snapshot is `calibre-library/metadata.db`; copy it to `/srv/share/media/books/` while calibre-web-automated is stopped.
 
+[scripts/backup-irreplaceable.sh](scripts/backup-irreplaceable.sh) covers the data that cannot be re-downloaded: `music`,
+`audiobooks`, `books` and `audio` under `/srv/share/media`, plus the newest dated Plex database backups (the live Plex files are
+skipped because a copy of an open SQLite file can be torn). It writes hard-linked snapshots to `/mnt/lv4/backups/irreplaceable/<timestamp>`
+(`latest` points at the newest), so unchanged files cost no extra space and files deleted from the source survive in older snapshots.
+It keeps 8 (`KEEP=<n>`), refuses to run when a source is missing or empty, and resumes an interrupted first run. Weekly cron (Sunday 04:30):
+
+```
+30 4 * * 0 /srv/share/repo/MediaDock/scripts/backup-irreplaceable.sh >> /mnt/lv4/backups/irreplaceable.log 2>&1
+```
+
+To restore, copy from `/mnt/lv4/backups/irreplaceable/latest/<dir>/` (or an older snapshot) back to `/srv/share/media/<dir>/`; for Plex, stop the
+service and copy the dated databases over `com.plexapp.plugins.library.db` and `com.plexapp.plugins.library.blobs.db`, removing their `-wal` and `-shm` files.
+Photos and `public` live only on `/mnt/lv4`, so this does not protect them; they need a second location.
+
 ## Ebooks (Calibre-Web-Automated)
 
 - **Library:** `/srv/share/media/books` is a Calibre library (`Author/Title (id)/`, with `metadata.db` at its root). Its `metadata.db` was rebuilt from the per-book `metadata.opf` files with `calibredb restore_database`, so rebuild it the same way if it is ever lost.
