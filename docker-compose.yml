@@ -47,13 +47,11 @@ x-linuxserver-caps: &linuxserver-caps
     - SETUID
 
 services:
-  # Bazarr - Subtitle management for Radarr and Sonarr (deprecated: not currently used).
-  # Not started by `docker compose up`; run it on demand with `docker compose up -d bazarr`.
+  # Bazarr - Subtitle management for Radarr and Sonarr. LAN only (LAN_BIND_ADDR); starts after Radarr and Sonarr are healthy.
   bazarr:
     <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: lscr.io/linuxserver/bazarr:v1.6.3-ls378
     container_name: bazarr
-    profiles: ["deprecated"]
     depends_on:
       radarr:
         condition: service_healthy
@@ -64,7 +62,7 @@ services:
       - /srv/share/media/videos/movies:/movies
       - /srv/share/media/videos/tv:/tv
     ports:
-      - '${BIND_ADDR:-0.0.0.0}:6767:6767'
+      - '${LAN_BIND_ADDR:-127.0.0.1}:6767:6767'
     healthcheck:
       <<: *healthcheck
       test: ["CMD-SHELL", "curl -f http://localhost:6767 || exit 1"]
@@ -91,7 +89,7 @@ services:
       - /srv/share/media/music:/srv/share/media/music
       - /srv/share/downloads/completed/music:/srv/share/downloads/completed/music
     ports:
-      - '${BEETS_BIND_ADDR:-127.0.0.1}:5001:5001'
+      - '${LAN_BIND_ADDR:-127.0.0.1}:5001:5001'
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/api_v1/monitor/queues', timeout=5)"]

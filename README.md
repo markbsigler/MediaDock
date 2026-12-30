@@ -10,7 +10,9 @@ Docker Compose stack for a home media server, run on an Ubuntu host (`ohana.loca
 | flaresolverr | Cloudflare bypass for Prowlarr | none | internal only, no authentication |
 | radarr | Movies | 7878 | |
 | sonarr | TV | 8989 | |
-| beets-flask | Music tagging and import UI | 5001 (localhost by default; `BEETS_BIND_ADDR`) | no authentication |
+| beets-flask | Music tagging and import UI | 5001 (LAN only via `LAN_BIND_ADDR`) | no authentication |
+| bazarr | Subtitles for Radarr and Sonarr | 6767 (LAN only via `LAN_BIND_ADDR`) | starts after Radarr and Sonarr are healthy |
+| lidarr | Deprecated | 8686 | `deprecated` profile, off by default |
 | calibre-web-automated | Ebook library (Calibre) with OPDS, Kobo and KOReader sync | 8083 | starts last; see [Ebooks](#ebooks-calibre-web-automated) |
 | lidarr, bazarr | Deprecated | 8686, 6767 | `deprecated` profile, off by default |
 
@@ -135,10 +137,10 @@ Create the directories as the `admin` user before the first start; otherwise Doc
 
 The previous linuxserver/beets setup is kept for reference in `legacy/beets/`. It is not part of the root `docker-compose.yml`.
 
-## Deprecated services (Lidarr, Bazarr)
+## Deprecated services (Lidarr)
 
-Lidarr was too slow for the large music library and Bazarr is not in use, so both are behind the `deprecated` Compose
-profile and do not start with `docker compose up`. They are still defined; start one on demand:
+Lidarr was too slow for the large music library, so it is behind the `deprecated` Compose
+profile and does not start with `docker compose up`. It is still defined; start it on demand:
 
 ```sh
 docker compose up -d lidarr   # start on demand
@@ -179,6 +181,7 @@ DelugeVPN and must be migrated inside those apps.
   published-port traffic arriving on the LAN interface (`bond0`) from outside `10.0.0.0/24`. Traffic from the LAN and from
   `tailscale0` is allowed. The host's own services (Plex, Samba, SSH, Webmin) are covered by `ufw`.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. To restrict them to one interface, set `BIND_ADDR=<server LAN IP>` in `.env`.
+- beets-flask and Bazarr are published on `LAN_BIND_ADDR` only (the server's LAN IP, `10.0.0.50` on ohana), so they are not reachable over Tailscale. Unset, they fall back to `127.0.0.1`.
 - Services run with `no-new-privileges`; the linuxserver apps also drop all capabilities except the six s6-overlay needs. FlareSolverr
   cannot run with a read-only root filesystem (it patches its own chromedriver at startup), so it only has `no-new-privileges`.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. In each app, set **Settings > General > Authentication**
