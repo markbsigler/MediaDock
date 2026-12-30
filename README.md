@@ -104,7 +104,7 @@ maintained and some no longer validate. `docker-compose.yml` is the single sourc
 ## Beets (beets-flask)
 
 Music is managed by [beets-flask](https://github.com/metasauce/beets-flask), a web UI around beets,
-served on port 5001. The UI has no authentication, so the compose default is `127.0.0.1` (use an SSH tunnel); `BEETS_BIND_ADDR=0.0.0.0` in `.env` publishes it on the LAN and tailnet like the other web UIs.
+served on port 5001. The UI has no authentication, so the compose default is `127.0.0.1` (use an SSH tunnel); `LAN_BIND_ADDR=<server LAN IP>` in `.env` publishes it on the LAN only (not the tailnet).
 
 - [beets/config.yaml](beets/config.yaml) is the beets config, mounted read-only at `/config/beets/config.yaml`.
 - [beets/beets-flask.yaml](beets/beets-flask.yaml) is the UI and inbox config, mounted read-only at `/config/beets-flask/config.yaml`.
