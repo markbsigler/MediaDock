@@ -73,7 +73,7 @@ It keeps 8 (`KEEP=<n>`), refuses to run when a source is missing or empty, and r
 
 To restore, copy from `/mnt/lv4/backups/irreplaceable/latest/<dir>/` (or an older snapshot) back to `/srv/share/media/<dir>/`; for Plex, stop the
 service and copy the dated databases over `com.plexapp.plugins.library.db` and `com.plexapp.plugins.library.blobs.db`, removing their `-wal` and `-shm` files.
-Photos and `public` live only on `/mnt/lv4`, so this does not protect them; they need a second location.
+Photos under `/mnt/lv4/media/photos` and `/mnt/lv4/Media/Photos` are not part of this backup; their copies are in Google Photos and iCloud.
 
 ## Ebooks (Calibre-Web-Automated)
 
