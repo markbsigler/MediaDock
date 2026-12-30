@@ -15,6 +15,7 @@ Docker Compose stack for a home media server, run on an Ubuntu host (`ohana.loca
 | lidarr, bazarr | Deprecated | 8686, 6767 | `deprecated` profile, off by default |
 
 Radarr, Sonarr and Prowlarr start after the services they depend on report healthy (DelugeVPN only needs to have started).
+Plex is not part of this stack; it runs on the host (see [Plex](#plex-host-service-not-in-compose)).
 Calibre-Web-Automated starts last, once every other active service is healthy.
 
 ## Setup
@@ -80,6 +81,18 @@ Photos and `public` live only on `/mnt/lv4`, so this does not protect them; they
 - **Ingest:** `/srv/share/downloads/completed/books` is a drop folder. Anything placed there is imported into the library and **removed** afterwards.
 - **Config:** `/srv/share/container/calibre-web-automated/config` (backed up weekly).
 - **Version:** pinned to `v5.0.0`. Back up `/config` and `metadata.db` before upgrading to a new major version.
+
+## Plex (host service, not in Compose)
+
+Plex runs from the Ubuntu package as the `plexmediaserver` systemd service (user `plex`), outside this stack. It stays on the host because its database is large, hardware transcoding needs `/dev/dri`, and it wants host networking, so a container would add risk for little gain.
+
+- **Port:** TCP 32400 (router forward for family; see [Remote access](#remote-access-tailscale)).
+- **Library:** `/var/lib/plexmediaserver/Library/Application Support/Plex Media Server` on the NVMe.
+- **Host settings:** `/etc/default/plexmediaserver` (`PLEX_MEDIA_SERVER_MAX_PLUGIN_PROCS=6`, `PLEX_MEDIA_SERVER_TMPDIR=/tmp`).
+- **DLNA:** disabled in Plex settings. Its `com.plexapp.dlna.db*` files had grown to about 28 GB. If it ever needs deleting again, stop Plex first and restart it afterwards.
+- **Backups:** Plex writes dated database copies every 3 days. [backup-irreplaceable.sh](scripts/backup-irreplaceable.sh) snapshots the newest ones weekly; [backup-config.sh](scripts/backup-config.sh) does not cover Plex. See [Backups](#backups) for restoring.
+- **Memory:** the service's memory in `systemctl status` or Webmin is mostly page cache (about 2 GB) that the kernel frees on demand, and it resets on restart. Real process memory (`anon` in `/sys/fs/cgroup/system.slice/plexmediaserver.service/memory.stat`) is tens of MB. Only a growing `anon` figure would indicate a leak.
+- **Updates:** `apt` upgrades it with the rest of the host.
 
 ## Legacy
 
