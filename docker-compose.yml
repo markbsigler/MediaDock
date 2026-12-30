@@ -91,7 +91,7 @@ services:
       - /srv/share/media/music:/srv/share/media/music
       - /srv/share/downloads/completed/music:/srv/share/downloads/completed/music
     ports:
-      - '127.0.0.1:5001:5001'
+      - '${BEETS_BIND_ADDR:-127.0.0.1}:5001:5001'
     healthcheck:
       <<: *healthcheck
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/api_v1/monitor/queues', timeout=5)"]

@@ -10,7 +10,7 @@ Docker Compose stack for a home media server, run on an Ubuntu host (`ohana.loca
 | flaresolverr | Cloudflare bypass for Prowlarr | none | internal only, no authentication |
 | radarr | Movies | 7878 | |
 | sonarr | TV | 8989 | |
-| beets-flask | Music tagging and import UI | 127.0.0.1:5001 | no authentication, use an SSH tunnel |
+| beets-flask | Music tagging and import UI | 5001 (localhost by default; `BEETS_BIND_ADDR`) | no authentication |
 | calibre-web-automated | Ebook library (Calibre) with OPDS, Kobo and KOReader sync | 8083 | starts last; see [Ebooks](#ebooks-calibre-web-automated) |
 | lidarr, bazarr | Deprecated | 8686, 6767 | `deprecated` profile, off by default |
 
@@ -102,7 +102,7 @@ maintained and some no longer validate. `docker-compose.yml` is the single sourc
 ## Beets (beets-flask)
 
 Music is managed by [beets-flask](https://github.com/metasauce/beets-flask), a web UI around beets,
-served on `127.0.0.1:5001` (use an SSH tunnel or a reverse proxy; the UI has no authentication).
+served on port 5001. The UI has no authentication, so the compose default is `127.0.0.1` (use an SSH tunnel); `BEETS_BIND_ADDR=0.0.0.0` in `.env` publishes it on the LAN and tailnet like the other web UIs.
 
 - [beets/config.yaml](beets/config.yaml) is the beets config, mounted read-only at `/config/beets/config.yaml`.
 - [beets/beets-flask.yaml](beets/beets-flask.yaml) is the UI and inbox config, mounted read-only at `/config/beets-flask/config.yaml`.
