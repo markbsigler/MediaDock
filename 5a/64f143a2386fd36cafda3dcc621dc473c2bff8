@@ -1,0 +1,25 @@
+docker-compose.yml
+  s_4955a3e230a065::t_50929ed2aff036 37,73,81,102,146,217-218
+  s_4955a3e230a065::t_966c82f3845b30 318
+  s_4955a3e230a065::t_f50509af108510 202,233
+  s_4955a3e230a065::t_68dfa58e507bdd 264,289
+  s_4955a3e230a065::t_e01da7ef381771 347
+README.md
+  s_4955a3e230a065::t_2171d3dc2ef900 185-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a64f143a2386fd36cafda3dcc621dc473c2bff8",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
