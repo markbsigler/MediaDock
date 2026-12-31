@@ -185,7 +185,7 @@ DelugeVPN and must be migrated inside those apps.
 - Services run with `no-new-privileges`; the linuxserver apps and beets-flask also drop all capabilities except the six they need, and FlareSolverr drops all of them. FlareSolverr
   cannot run with a read-only root filesystem (it patches its own chromedriver at startup). Every service has a 1024-process limit (`deploy.resources.limits.pids`;
   Compose rejects `pids_limit` next to `deploy.resources.limits`). FlareSolverr v3.5.2 is the latest release and its bundled Chromium has known CVEs, so it has no published port and only Prowlarr can reach it.
-- Keep `/srv/share` and `/srv/share/container` at `2775 root:team`, and `delugevpn/config/wireguard/wg0.conf*` at `600`: the Samba share exposes everything under `/srv/share`, including API keys and the VPN key.
+- Keep the real directories behind `/srv/share` (`/mnt/lv2` and `/var/lib/mediadock/container`) at `2775` and `delugevpn/config/wireguard/wg0.conf*` at `600`: the Samba share exposes everything under `/srv/share`, including API keys and the VPN key. Samba is limited to the `team` group with mandatory signing.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. In each app, set **Settings > General > Authentication**
   to *Forms* with *Authentication Required: Enabled* (not "Disabled for Local Addresses"), and change the Deluge default password.
 - `delugevpn` runs `privileged` (needed for the WireGuard tunnel on kernel 5.19+). Radarr, Sonarr and Prowlarr do not route through the VPN.
