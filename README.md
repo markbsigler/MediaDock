@@ -182,8 +182,10 @@ DelugeVPN and must be migrated inside those apps.
   `tailscale0` is allowed. The host's own services (Plex, Samba, SSH, Webmin) are covered by `ufw`.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. To restrict them to one interface, set `BIND_ADDR=<server LAN IP>` in `.env`.
 - beets-flask and Bazarr are published on `LAN_BIND_ADDR` only (the server's LAN IP, `10.0.0.50` on ohana), so they are not reachable over Tailscale. Unset, they fall back to `127.0.0.1`.
-- Services run with `no-new-privileges`; the linuxserver apps also drop all capabilities except the six s6-overlay needs. FlareSolverr
-  cannot run with a read-only root filesystem (it patches its own chromedriver at startup), so it only has `no-new-privileges`.
+- Services run with `no-new-privileges`; the linuxserver apps and beets-flask also drop all capabilities except the six they need, and FlareSolverr drops all of them. FlareSolverr
+  cannot run with a read-only root filesystem (it patches its own chromedriver at startup). Every service has a 1024-process limit (`deploy.resources.limits.pids`;
+  Compose rejects `pids_limit` next to `deploy.resources.limits`). FlareSolverr v3.5.2 is the latest release and its bundled Chromium has known CVEs, so it has no published port and only Prowlarr can reach it.
+- Keep `/srv/share` and `/srv/share/container` at `2775 root:team`, and `delugevpn/config/wireguard/wg0.conf*` at `600`: the Samba share exposes everything under `/srv/share`, including API keys and the VPN key.
 - The Deluge, Radarr, Sonarr and Prowlarr web UIs listen on the LAN. In each app, set **Settings > General > Authentication**
   to *Forms* with *Authentication Required: Enabled* (not "Disabled for Local Addresses"), and change the Deluge default password.
 - `delugevpn` runs `privileged` (needed for the WireGuard tunnel on kernel 5.19+). Radarr, Sonarr and Prowlarr do not route through the VPN.

@@ -34,7 +34,7 @@ x-no-new-privileges: &no-new-privileges
   security_opt:
     - no-new-privileges:true
 
-# linuxserver.io (s6-overlay) images only need these to chown, drop to PUID/PGID and signal children.
+# Images that start as root, chown, drop to PUID/PGID and signal children (linuxserver.io s6-overlay, beets-flask) only need these.
 x-linuxserver-caps: &linuxserver-caps
   cap_drop:
     - ALL
@@ -70,6 +70,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "0.5"
           memory: 512m
         reservations:
@@ -77,7 +78,7 @@ services:
 
   # Beets-flask - Music library manager and tagger with a web UI
   beets-flask:
-    <<: [*service-defaults, *no-new-privileges]
+    <<: [*service-defaults, *no-new-privileges, *linuxserver-caps]
     image: metasauce/beets-flask:v2.0.0
     container_name: beets-flask
     volumes:
@@ -98,6 +99,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "2.0"
           memory: 1536m
         reservations:
@@ -141,6 +143,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "1.5"
           memory: 2g
         reservations:
@@ -196,6 +199,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "1.5"
           memory: 2g
         reservations:
@@ -210,6 +214,8 @@ services:
   # No published port: it has no authentication and Prowlarr reaches it at http://flaresolverr:8191/.
   flaresolverr:
     <<: [*service-defaults, *no-new-privileges]
+    cap_drop:
+      - ALL
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
     container_name: flaresolverr
     environment:
@@ -224,6 +230,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "0.5"
           memory: 1g
         reservations:
@@ -254,6 +261,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "0.5"
           memory: 768m
         reservations:
@@ -278,6 +286,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "0.5"
           memory: 512m
         reservations:
@@ -306,6 +315,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "0.5"
           memory: 512m
         reservations:
@@ -334,6 +344,7 @@ services:
     deploy:
       resources:
         limits:
+          pids: 1024
           cpus: "0.5"
           memory: 512m
         reservations:
