@@ -1,0 +1,19 @@
+README.md
+  s_4955a3e230a065::t_f94a164acec0e7 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73bc3be1db1e0b45a01975ec54fe2347eec61e93",
+  "prompts": {},
+  "sessions": {
+    "s_4955a3e230a065": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "8570ff76-2eda-45c0-b1c1-2794f3f1d268",
+        "model": "unknown"
+      },
+      "human_author": "Mark B. Sigler <markbsigler@gmail.com>"
+    }
+  }
+}
