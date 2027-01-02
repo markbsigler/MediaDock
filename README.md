@@ -77,6 +77,18 @@ To restore, copy from `/mnt/lv4/backups/irreplaceable/latest/<dir>/` (or an olde
 service and copy the dated databases over `com.plexapp.plugins.library.db` and `com.plexapp.plugins.library.blobs.db`, removing their `-wal` and `-shm` files.
 Photos under `/mnt/lv4/media/photos` and `/mnt/lv4/Media/Photos` are not part of this backup; their copies are in Google Photos and iCloud.
 
+## Fake releases (executables)
+
+Some public-indexer releases are named like real episodes (for example `Show S01E01 1080p WEB h264-CAKES`) but contain only a `.exe`.
+Release-group blocking cannot stop them because the real and fake releases share group names, so two layers are used:
+
+- **Custom format `SCAM`** (Sonarr and Radarr) holds one Release Title condition that matches known fake group names and `.exe`/`.scr` in the title, scored -10000 in the quality profiles. Use a single condition: different condition types are ANDed, so adding a Release Group condition alongside it would only match titles that also parse a group.
+- **[scripts/reject-exe-downloads.sh](scripts/reject-exe-downloads.sh)** checks every `tv` and `movies` torrent in Deluge for executable files. A match is removed from the Sonarr or Radarr queue with blocklist and data removal (so the app searches for another release), or removed from Deluge directly when neither app tracks it. It prints only when it acts; `--dry-run` shows what it would do. Cron entry (every 2 minutes, in the `admin` user's crontab):
+
+```
+*/2 * * * * /srv/share/repo/MediaDock/scripts/reject-exe-downloads.sh >> /mnt/lv4/backups/mediadock/reject-exe.log 2>&1
+```
+
 ## Ebooks (Calibre-Web-Automated)
 
 - **Library:** `/srv/share/media/books` is a Calibre library (`Author/Title (id)/`, with `metadata.db` at its root). Its `metadata.db` was rebuilt from the per-book `metadata.opf` files with `calibredb restore_database`, so rebuild it the same way if it is ever lost.
